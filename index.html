@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Matching Game — Онлайн</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;900&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --teal: #2ec4b6;
+    --teal-dark: #1a9b90;
+    --teal-light: #e0f7f6;
+    --yellow: #ffd166;
+    --yellow-glow: #ffec8b;
+    --bg: #f0fafa;
+    --card-bg: #ffffff;
+    --text: #1a2e2d;
+    --muted: #6b9e9a;
+    --radius: 14px;
+    --shadow: 0 4px 20px rgba(46,196,182,0.15);
+  }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 20px;
+  }
+
+  /* ===== SCREENS ===== */
+  .screen { display: none; width: 100%; max-width: 600px; }
+  .screen.active { display: flex; flex-direction: column; align-items: center; }
+
+  /* ===== MAIN MENU ===== */
+  .logo {
+    font-size: 2.4rem;
+    font-weight: 900;
+    color: var(--teal);
+    letter-spacing: -1px;
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .logo span { color: var(--yellow); }
+  .subtitle {
+    color: var(--muted);
+    font-size: 0.95rem;
+    margin-bottom: 40px;
+    text-align: center;
+  }
+  .menu-card {
+    background: var(--card-bg);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 30px 36px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .btn {
+    padding: 14px 28px;
+    border: none;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary {
+    background: var(--teal);
+    color: white;
+    box-shadow: 0 4px 14px rgba(46,196,182,0.4);
+  }
+  .btn-primary:hover { background: var(--teal-dark); }
+  .btn-secondary {
+    background: var(--teal-light);
+    color: var(--teal-dark);
+  }
+  .btn-secondary:hover { background: #c8efed; }
+  .btn-danger {
+    background: #ffe0e0;
+    color: #d44;
+  }
+
+  /* ===== LOBBY LIST ===== */
+  .lobby-header {
+    font-size: 1.3rem;
+    font-weight: 900;
+    color: var(--teal-dark);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .rooms-list {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 20px;
+    max-height: 320px;
+    overflow-y: auto;
+  }
+  .room-item {
+    background: white;
+    border-radius: 10px;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 8px rgba(46,196,182,0.1);
+    cursor: pointer;
+    transition: box-shadow 0.15s;
+    border: 2px solid transparent;
+  }
+  .room-item:hover { border-color: var(--teal); box-shadow: 0 4px 16px rgba(46,196,182,0.2); }
+  .room-name { font-weight: 700; font-size: 1rem; }
+  .room-status { font-size: 0.82rem; color: var(--muted); }
+  .no-rooms { text-align: center; color: var(--muted); font-size: 0.95rem; padding: 20px; }
+
+  /* ===== WAITING SCREEN ===== */
+  .waiting-box {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 36px 30px;
+    width: 100%;
+    text-align: center;
+  }
+  .waiting-title {
+    font-size: 1.4rem;
+    font-weight: 900;
+    color: var(--teal-dark);
+    margin-bottom: 10px;
+  }
+  .waiting-sub { color: var(--muted); margin-bottom: 24px; font-size: 0.95rem; }
+  .dots { display: inline-flex; gap: 7px; margin: 16px 0; }
+  .dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    background: var(--teal);
+    animation: bounce 1.2s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 80%, 100% { transform: translateY(0); opacity: 0.5; }
+    40% { transform: translateY(-8px); opacity: 1; }
+  }
+  .players-row {
+    display: flex;
+    justify-content: center;
+    gap: 24px;
+    margin: 20px 0;
+    flex-wrap: wrap;
+  }
+  .player-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .player-avatar {
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.6rem;
+    border: 3px solid var(--teal);
+    background: var(--teal-light);
+  }
+  .player-avatar.empty {
+    border-style: dashed;
+    opacity: 0.4;
+    font-size: 1.2rem;
+  }
+  .player-label { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+  .vs { font-size: 1.5rem; font-weight: 900; color: var(--teal); align-self: center; }
+  .room-code { font-size: 0.85rem; color: var(--muted); margin-top: 8px; }
+
+  /* ===== NAME INPUT ===== */
+  .name-input-box {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 32px 30px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .input-label { font-weight: 700; font-size: 0.95rem; color: var(--text); }
+  .text-input {
+    padding: 12px 16px;
+    border: 2px solid #d0eeec;
+    border-radius: 9px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    outline: none;
+    transition: border-color 0.15s;
+  }
+  .text-input:focus { border-color: var(--teal); }
+
+  /* ===== GAME SCREEN ===== */
+  #gameScreen { max-width: 700px; }
+  .game-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .player-info {
+    background: white;
+    border-radius: 10px;
+    padding: 8px 14px;
+    box-shadow: 0 2px 8px rgba(46,196,182,0.12);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .player-info .dot-indicator {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #ccc;
+  }
+  .player-info.active-player .dot-indicator { background: var(--teal); }
+  .turn-label {
+    font-size: 1rem;
+    font-weight: 900;
+    color: var(--teal-dark);
+    text-align: center;
+  }
+
+  /* GRID */
+  .board-wrapper {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 16px;
+    width: 100%;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    width: 100%;
+  }
+  .tile {
+    aspect-ratio: 3/4;
+    border-radius: 10px;
+    background: #e0f7f6;
+    border: 2.5px solid transparent;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: default;
+    position: relative;
+    transition: transform 0.15s, border-color 0.15s, background 0.15s;
+    overflow: hidden;
+    user-select: none;
+  }
+  .tile.clickable {
+    cursor: pointer;
+    border-color: var(--yellow);
+    background: #fffbe6;
+    box-shadow: 0 0 0 3px var(--yellow-glow);
+    animation: pulse-yellow 1.2s infinite;
+  }
+  @keyframes pulse-yellow {
+    0%, 100% { box-shadow: 0 0 0 2px var(--yellow-glow); }
+    50% { box-shadow: 0 0 0 6px #ffe08a; }
+  }
+  .tile.clickable:hover { transform: scale(1.05); }
+  .tile.revealed {
+    background: white;
+    border-color: #c8efed;
+    cursor: default;
+  }
+  .tile.face-down {
+    background: linear-gradient(135deg, var(--teal) 0%, #1a9b90 100%);
+    border-color: transparent;
+  }
+  .tile.face-down::after {
+    content: '?';
+    color: rgba(255,255,255,0.3);
+    font-size: 1.8rem;
+    font-weight: 900;
+  }
+  .tile-emoji { font-size: 1.8rem; line-height: 1; }
+  .tile-label {
+    font-size: 0.6rem;
+    font-weight: 700;
+    color: var(--muted);
+    text-align: center;
+    margin-top: 3px;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+
+  /* WIN SCREEN */
+  .win-box {
+    background: white;
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 40px 30px;
+    width: 100%;
+    text-align: center;
+  }
+  .win-emoji { font-size: 4rem; margin-bottom: 12px; }
+  .win-title {
+    font-size: 2rem;
+    font-weight: 900;
+    color: var(--teal-dark);
+    margin-bottom: 8px;
+  }
+  .win-sub { color: var(--muted); font-size: 1rem; margin-bottom: 28px; }
+
+  /* Status bar */
+  .status-bar {
+    width: 100%;
+    text-align: center;
+    padding: 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+    font-weight: 600;
+  }
+
+  .back-btn {
+    position: absolute;
+    top: 18px; left: 18px;
+    background: none;
+    border: none;
+    font-size: 1.3rem;
+    cursor: pointer;
+    color: var(--muted);
+    padding: 4px;
+  }
+  .back-btn:hover { color: var(--teal); }
+
+  @media (max-width: 420px) {
+    .tile-emoji { font-size: 1.3rem; }
+    .tile-label { font-size: 0.5rem; }
+    .board { gap: 5px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- SCREEN 1: NAME INPUT -->
+<div id="nameScreen" class="screen active">
+  <div style="margin:40px 0 24px; text-align:center;">
+    <div class="logo">🃏 Match<span>Game</span></div>
+    <div class="subtitle">Онлайн игра вдвоём</div>
+  </div>
+  <div class="name-input-box">
+    <div class="input-label">Твоё имя</div>
+    <input class="text-input" id="playerNameInput" placeholder="Введи своё имя..." maxlength="16" />
+    <button class="btn btn-primary" onclick="confirmName()">Продолжить →</button>
+  </div>
+</div>
+
+<!-- SCREEN 2: MAIN MENU -->
+<div id="menuScreen" class="screen">
+  <button class="back-btn" onclick="showScreen('nameScreen')">←</button>
+  <div style="margin:40px 0 24px; text-align:center;">
+    <div class="logo">🃏 Match<span>Game</span></div>
+    <div class="subtitle" id="menuGreeting">Привет!</div>
+  </div>
+  <div class="menu-card">
+    <button class="btn btn-primary" onclick="showRooms()">🎮 Играть</button>
+    <button class="btn btn-secondary" onclick="createRoom()">➕ Создать комнату</button>
+  </div>
+</div>
+
+<!-- SCREEN 3: ROOMS LIST -->
+<div id="roomsScreen" class="screen">
+  <button class="back-btn" onclick="showScreen('menuScreen')">←</button>
+  <div style="margin:30px 0 16px; text-align:center;">
+    <div class="lobby-header">Список комнат</div>
+  </div>
+  <div id="roomsList" class="rooms-list">
+    <div class="no-rooms">Загрузка...</div>
+  </div>
+  <button class="btn btn-secondary" onclick="loadRooms()" style="width:100%; max-width:500px;">🔄 Обновить</button>
+</div>
+
+<!-- SCREEN 4: WAITING -->
+<div id="waitingScreen" class="screen">
+  <button class="back-btn" onclick="leaveRoom()">←</button>
+  <div style="margin:30px 0 0; width:100%;">
+  <div class="waiting-box">
+    <div class="waiting-title">Ожидание игрока</div>
+    <div class="waiting-sub" id="waitingSubtitle">Пригласи друга присоединиться!</div>
+    <div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>
+    <div class="players-row">
+      <div class="player-slot">
+        <div class="player-avatar" id="p1Avatar">🧑</div>
+        <div class="player-label" id="p1Name">Ты</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="player-slot">
+        <div class="player-avatar empty" id="p2Avatar">?</div>
+        <div class="player-label" id="p2Name">Ждём...</div>
+      </div>
+    </div>
+    <div class="room-code" id="roomCodeDisplay"></div>
+  </div>
+  </div>
+</div>
+
+<!-- SCREEN 5: GAME -->
+<div id="gameScreen" class="screen">
+  <div class="game-header">
+    <div class="player-info" id="p1Info">
+      <div class="dot-indicator"></div>
+      <span id="p1InfoName">Игрок 1</span>
+    </div>
+    <div class="turn-label" id="turnLabel">Ход: —</div>
+    <div class="player-info" id="p2Info">
+      <div class="dot-indicator"></div>
+      <span id="p2InfoName">Игрок 2</span>
+    </div>
+  </div>
+  <div class="board-wrapper">
+    <div class="board" id="gameBoard"></div>
+  </div>
+  <div class="status-bar" id="statusBar"></div>
+  <button class="btn btn-danger" onclick="leaveRoom()" style="margin-top:12px; width:100%; max-width:700px;">Покинуть игру</button>
+</div>
+
+<!-- SCREEN 6: WIN -->
+<div id="winScreen" class="screen">
+  <div class="win-box">
+    <div class="win-emoji" id="winEmoji">🏆</div>
+    <div class="win-title" id="winTitle">Победитель!</div>
+    <div class="win-sub" id="winSub">Открыл все карточки быстрее!</div>
+    <button class="btn btn-primary" onclick="backToMenu()" style="width:100%; margin-top:8px;">В главное меню</button>
+  </div>
+</div>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, push, onValue, off, remove, update, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+// ---- FIREBASE CONFIG ----
+// Замени на свои данные из Firebase Console!
+const firebaseConfig = {
+  apiKey: "AIzaSyDemo-replace-with-your-key",
+  authDomain: "your-project.firebaseapp.com",
+  databaseURL: "https://your-project-default-rtdb.firebaseio.com",
+  projectId: "your-project",
+  storageBucket: "your-project.appspot.com",
+  messagingSenderId: "000000000000",
+  appId: "1:000000000000:web:abcdef123456"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+// ---- DATA ----
+const CARDS = [
+  // Animals
+  { id:'deer',    emoji:'🦌', label:'Олень',    type:'animal' },
+  { id:'koala',   emoji:'🐨', label:'Коала',    type:'animal' },
+  { id:'lion',    emoji:'🦁', label:'Лев',      type:'animal' },
+  { id:'tiger',   emoji:'🐯', label:'Тигр',     type:'animal' },
+  { id:'panda',   emoji:'🐼', label:'Панда',    type:'animal' },
+  { id:'elephant',emoji:'🐘', label:'Слон',     type:'animal' },
+  { id:'monkey',  emoji:'🐒', label:'Обезьяна', type:'animal' },
+  { id:'rabbit',  emoji:'🐰', label:'Заяц',     type:'animal' },
+  // Fruits
+  { id:'pear',    emoji:'🍐', label:'Груша',    type:'fruit' },
+  { id:'banana',  emoji:'🍌', label:'Банан',    type:'fruit' },
+  { id:'kiwi',    emoji:'🥝', label:'Киви',     type:'fruit' },
+  { id:'apple',   emoji:'🍎', label:'Яблоко',   type:'fruit' },
+  { id:'strawberry',emoji:'🍓',label:'Клубника',type:'fruit' },
+  { id:'grapes',  emoji:'🍇', label:'Виноград', type:'fruit' },
+  { id:'orange',  emoji:'🍊', label:'Апельсин', type:'fruit' },
+];
+
+// ---- STATE ----
+let playerName = '';
+let playerId = 'p_' + Math.random().toString(36).slice(2,10);
+let currentRoomId = null;
+let mySlot = null; // 'player1' or 'player2'
+let roomListener = null;
+let boardTiles = []; // array of {id, emoji, label, revealed}
+let myRevealedCount = 0;
+let opponentRevealedCount = 0;
+let isMyTurn = false;
+let gameStarted = false;
+
+// ---- HELPERS ----
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length-1; i>0; i--) {
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+// ---- NAME ----
+window.confirmName = function() {
+  const val = document.getElementById('playerNameInput').value.trim();
+  if (!val) { alert('Введи имя!'); return; }
+  playerName = val;
+  document.getElementById('menuGreeting').textContent = 'Привет, ' + playerName + '! 👋';
+  showScreen('menuScreen');
+};
+
+// ---- CREATE ROOM ----
+window.createRoom = async function() {
+  const shuffled = shuffle(CARDS).slice(0, 28); // 7 rows × 4 cols = 28 tiles
+  const tiles = shuffled.map(c => ({ id: c.id, emoji: c.emoji, label: c.label, revealed: false }));
+
+  const roomRef = push(ref(db, 'rooms'));
+  currentRoomId = roomRef.key;
+  mySlot = 'player1';
+
+  await set(roomRef, {
+    hostName: playerName,
+    hostId: playerId,
+    player1: { name: playerName, id: playerId, revealed: 0 },
+    player2: null,
+    status: 'waiting',
+    turn: 'player1',
+    tiles: tiles,
+    createdAt: serverTimestamp()
+  });
+
+  document.getElementById('p1Avatar').textContent = '🧑';
+  document.getElementById('p1Name').textContent = playerName + ' (ты)';
+  document.getElementById('p2Avatar').textContent = '?';
+  document.getElementById('p2Avatar').className = 'player-avatar empty';
+  document.getElementById('p2Name').textContent = 'Ждём...';
+  document.getElementById('waitingSubtitle').textContent = 'Пригласи друга присоединиться!';
+  document.getElementById('roomCodeDisplay').textContent = 'Комната: ' + currentRoomId.slice(-6).toUpperCase();
+
+  showScreen('waitingScreen');
+  listenRoom();
+};
+
+// ---- LOAD ROOMS ----
+window.showRooms = function() {
+  showScreen('roomsScreen');
+  loadRooms();
+};
+
+window.loadRooms = async function() {
+  const listEl = document.getElementById('roomsList');
+  listEl.innerHTML = '<div class="no-rooms">Загрузка...</div>';
+
+  const snap = await get(ref(db, 'rooms'));
+  if (!snap.exists()) {
+    listEl.innerHTML = '<div class="no-rooms">Нет доступных комнат. Создай свою!</div>';
+    return;
+  }
+
+  const rooms = [];
+  snap.forEach(child => {
+    const d = child.val();
+    if (d.status === 'waiting') rooms.push({ id: child.key, ...d });
+  });
+
+  if (rooms.length === 0) {
+    listEl.innerHTML = '<div class="no-rooms">Нет открытых комнат. Создай свою!</div>';
+    return;
+  }
+
+  listEl.innerHTML = '';
+  rooms.forEach(room => {
+    const el = document.createElement('div');
+    el.className = 'room-item';
+    el.innerHTML = `<div><div class="room-name">🎮 Комната ${room.id.slice(-6).toUpperCase()}</div>
+      <div class="room-status">Создал: ${room.hostName || 'Игрок'}</div></div>
+      <div class="btn btn-primary" style="font-size:0.85rem; padding:8px 14px;">Войти</div>`;
+    el.onclick = () => joinRoom(room.id, room);
+    listEl.appendChild(el);
+  });
+};
+
+// ---- JOIN ROOM ----
+async function joinRoom(roomId, roomData) {
+  currentRoomId = roomId;
+  mySlot = 'player2';
+
+  await update(ref(db, 'rooms/' + roomId), {
+    player2: { name: playerName, id: playerId, revealed: 0 },
+    status: 'playing'
+  });
+
+  document.getElementById('p1Avatar').textContent = '🧑';
+  document.getElementById('p1Name').textContent = roomData.hostName || 'Игрок 1';
+  document.getElementById('p2Avatar').textContent = '🧑';
+  document.getElementById('p2Avatar').className = 'player-avatar';
+  document.getElementById('p2Name').textContent = playerName + ' (ты)';
+  document.getElementById('waitingSubtitle').textContent = 'Подключаемся...';
+  document.getElementById('roomCodeDisplay').textContent = 'Комната: ' + roomId.slice(-6).toUpperCase();
+
+  showScreen('waitingScreen');
+  listenRoom();
+}
+
+// ---- ROOM LISTENER ----
+function listenRoom() {
+  if (roomListener) { off(ref(db, 'rooms/' + currentRoomId)); }
+  roomListener = onValue(ref(db, 'rooms/' + currentRoomId), snap => {
+    if (!snap.exists()) { leaveRoom(); return; }
+    const data = snap.val();
+    handleRoomUpdate(data);
+  });
+}
+
+function handleRoomUpdate(data) {
+  if (!data) return;
+
+  // Waiting screen updates
+  if (data.status === 'waiting') {
+    showScreen('waitingScreen');
+    return;
+  }
+
+  // Both players connected → start game
+  if (data.status === 'playing') {
+    const currentScreen = document.querySelector('.screen.active')?.id;
+    if (currentScreen !== 'gameScreen') {
+      startGame(data);
+    } else {
+      updateGameState(data);
+    }
+  }
+
+  if (data.status === 'finished') {
+    showWin(data);
+  }
+}
+
+// ---- START GAME ----
+function startGame(data) {
+  const p1 = data.player1;
+  const p2 = data.player2;
+  boardTiles = data.tiles || [];
+  myRevealedCount = 0;
+  opponentRevealedCount = 0;
+  gameStarted = true;
+
+  // Header names
+  document.getElementById('p1InfoName').textContent = p1?.name || 'Игрок 1';
+  document.getElementById('p2InfoName').textContent = p2?.name || 'Игрок 2';
+
+  renderBoard(data);
+  updateTurnUI(data);
+  showScreen('gameScreen');
+}
+
+function renderBoard(data) {
+  const tiles = data.tiles || [];
+  const board = document.getElementById('gameBoard');
+  board.innerHTML = '';
+
+  const currentTurn = data.turn; // 'player1' or 'player2'
+  isMyTurn = (currentTurn === mySlot);
+
+  tiles.forEach((tile, idx) => {
+    const el = document.createElement('div');
+    el.className = 'tile';
+    el.dataset.index = idx;
+
+    if (tile.revealed) {
+      el.classList.add('revealed');
+      el.innerHTML = `<div class="tile-emoji">${tile.emoji}</div><div class="tile-label">${tile.label}</div>`;
+    } else {
+      // Determine which tiles are "available" (clickable for current player)
+      // Rule: the top row with unrevealed tiles is highlighted for the active player
+      if (isMyTurn) {
+        const topUnrevealedRow = getTopUnrevealedRow(tiles);
+        const tileRow = Math.floor(idx / 4);
+        if (tileRow === topUnrevealedRow) {
+          el.classList.add('face-down', 'clickable');
+          el.onclick = () => flipTile(idx, data);
+        } else {
+          el.classList.add('face-down');
+        }
+      } else {
+        el.classList.add('face-down');
+      }
+    }
+
+    board.appendChild(el);
+  });
+}
+
+function getTopUnrevealedRow(tiles) {
+  for (let row = 0; row < 7; row++) {
+    for (let col = 0; col < 4; col++) {
+      const idx = row * 4 + col;
+      if (tiles[idx] && !tiles[idx].revealed) return row;
+    }
+  }
+  return -1;
+}
+
+async function flipTile(idx, data) {
+  if (!isMyTurn) return;
+  const tiles = [...(data.tiles || [])];
+  if (tiles[idx].revealed) return;
+
+  tiles[idx] = { ...tiles[idx], revealed: true };
+
+  // Count my revealed
+  const myRevCount = (data[mySlot]?.revealed || 0) + 1;
+
+  // Switch turn
+  const nextTurn = mySlot === 'player1' ? 'player2' : 'player1';
+
+  // Check win: all revealed
+  const allRevealed = tiles.every(t => t.revealed);
+
+  const updates = {
+    tiles,
+    turn: nextTurn,
+    [`${mySlot}/revealed`]: myRevCount
+  };
+
+  if (allRevealed) {
+    updates.status = 'finished';
+    // Determine winner by who revealed more
+    const opSlot = mySlot === 'player1' ? 'player2' : 'player1';
+    const opRevCount = data[opSlot]?.revealed || 0;
+    updates.winner = myRevCount > opRevCount ? mySlot : opSlot;
+  }
+
+  isMyTurn = false;
+  await update(ref(db, 'rooms/' + currentRoomId), updates);
+}
+
+function updateGameState(data) {
+  if (!gameStarted) return;
+  renderBoard(data);
+  updateTurnUI(data);
+}
+
+function updateTurnUI(data) {
+  const currentTurn = data.turn;
+  isMyTurn = (currentTurn === mySlot);
+
+  const p1El = document.getElementById('p1Info');
+  const p2El = document.getElementById('p2Info');
+  p1El.classList.toggle('active-player', currentTurn === 'player1');
+  p2El.classList.toggle('active-player', currentTurn === 'player2');
+
+  const turnName = currentTurn === mySlot ? 'Твой ход! 🟡' :
+    (data[currentTurn]?.name || 'Соперник') + ' ходит...';
+  document.getElementById('turnLabel').textContent = turnName;
+
+  const p1Rev = data.player1?.revealed || 0;
+  const p2Rev = data.player2?.revealed || 0;
+  document.getElementById('statusBar').textContent =
+    `${data.player1?.name || 'Игрок 1'}: ${p1Rev} открыто  |  ${data.player2?.name || 'Игрок 2'}: ${p2Rev} открыто`;
+}
+
+// ---- WIN SCREEN ----
+function showWin(data) {
+  const winner = data.winner;
+  const isIWon = winner === mySlot;
+  document.getElementById('winEmoji').textContent = isIWon ? '🏆' : '😢';
+  document.getElementById('winTitle').textContent = isIWon ? 'Ты победил!' : 'Соперник победил!';
+  const winnerName = data[winner]?.name || 'Игрок';
+  document.getElementById('winSub').textContent =
+    isIWon ? 'Отлично! Ты открыл больше карточек!' : `${winnerName} открыл больше карточек быстрее.`;
+  showScreen('winScreen');
+  cleanupRoom();
+}
+
+// ---- LEAVE / CLEANUP ----
+window.leaveRoom = async function() {
+  cleanupRoom();
+  showScreen('menuScreen');
+};
+
+function cleanupRoom() {
+  if (roomListener && currentRoomId) {
+    off(ref(db, 'rooms/' + currentRoomId));
+    roomListener = null;
+  }
+  if (currentRoomId && mySlot === 'player1') {
+    // Host leaving cleans the room
+    remove(ref(db, 'rooms/' + currentRoomId));
+  }
+  currentRoomId = null;
+  mySlot = null;
+  gameStarted = false;
+}
+
+window.backToMenu = function() {
+  showScreen('menuScreen');
+};
+
+// Allow Enter key on name input
+document.getElementById('playerNameInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') confirmName();
+});
+</script>
+</body>
+</
